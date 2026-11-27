@@ -149,6 +149,14 @@ python3 -m venv ~/batterylogger/venv
 printf '[connection]\nwifi.powersave = 2\n' | \
   sudo tee /etc/NetworkManager/conf.d/wifi-powersave-off.conf >/dev/null
 
+# mDNS over IPv4 only. Right after a WiFi connect, IPv6 swaps its link-local
+# address for a routable one. Twice that happened in the same second as an avahi
+# "host name conflict", and the Pi became hostname-2.local. With IPv6 left out
+# of mDNS, avahi does not see that swap:
+sudo sed -i -e 's/^#\?use-ipv6=.*/use-ipv6=no/' \
+  -e 's/^#\?publish-aaaa-on-ipv4=.*/publish-aaaa-on-ipv4=no/' /etc/avahi/avahi-daemon.conf
+sudo systemctl restart avahi-daemon
+
 # Build + copy the e-ink renderer (from a dev machine with Go). On a fresh Pi
 # nothing holds the binary open yet; for later updates use eink/deploy.sh.
 ( cd batterylogger/eink && ./build.sh )
