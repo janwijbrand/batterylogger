@@ -1,0 +1,17 @@
+[Unit]
+# Logs one line per boot with how the previous boot ended (orderly, power loss,
+# or a hardware-watchdog reset). Runs at boot and at shutdown, nothing between.
+# Read it with: journalctl -u boot-reason
+Description=Log how the previous boot ended
+
+[Service]
+# Not oneshot: the script waits up to 2 min for the RTC, and a oneshot would
+# hold multi-user.target back for that long. RemainAfterExit keeps the unit
+# active, so its ExecStop runs at shutdown and leaves the marker.
+Type=simple
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/boot-reason.sh start
+ExecStop=/usr/local/sbin/boot-reason.sh stop
+
+[Install]
+WantedBy=multi-user.target

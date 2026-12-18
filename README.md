@@ -52,7 +52,9 @@ eink/batteryeink  — Go daemon: read SQLite (read-only) → render 264×176 →
 `batteryeink.service` is a daemon that repaints the panel every 10 min **and** on
 the HAT's 4 buttons. The renderer opens the DB read-only, so it never blocks the
 logger (WAL allows one writer + concurrent readers). A `wifi-watchdog` daemon
-keeps the Pi reachable for remote access.
+keeps the Pi reachable for remote access. A small `boot-reason` unit logs one
+line per boot with how the previous boot ended: in order, by power loss, or by
+a hardware-watchdog reset (`journalctl -u boot-reason`).
 
 **Buttons:** **KEY1** force-refresh (a deliberate flash, which also clears any
 ghosting) · **KEY2** cycle the sparkline window (24 h / 48 h / 7 d) · **KEY3**
@@ -170,10 +172,11 @@ HOME_GATEWAY=192.168.1.1     # its router; only pinged when there is no default 
 sed -e "s/__HOME_SSID__/$HOME_SSID/" -e "s/__HOME_GATEWAY__/$HOME_GATEWAY/" \
   systemd/wifi-watchdog.sh | sudo tee /usr/local/sbin/wifi-watchdog.sh >/dev/null
 sudo chmod 755 /usr/local/sbin/wifi-watchdog.sh                 # watchdog daemon script
-for u in batterylogger wifi-watchdog batteryeink; do
+sudo install -m 755 systemd/boot-reason.sh /usr/local/sbin/boot-reason.sh   # how the last boot ended
+for u in batterylogger wifi-watchdog batteryeink boot-reason; do
   sed "s/__USER__/$USER/g" systemd/$u.service | sudo tee /etc/systemd/system/$u.service >/dev/null
 done
-sudo systemctl enable --now batterylogger wifi-watchdog batteryeink
+sudo systemctl enable --now batterylogger wifi-watchdog batteryeink boot-reason
 
 # Keep the journal on disk (about four weeks), minus bluetoothd's per-poll noise:
 sudo install -D -m 644 systemd/journald-persistent.conf /etc/systemd/journald.conf.d/persistent.conf

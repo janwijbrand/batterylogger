@@ -12,6 +12,22 @@ Data timestamps are UTC; the dates below are local (Europe/Amsterdam).
 
 Working toward 1.0.
 
+### 2026-12-18 — why did it reboot?
+
+**Added**
+- **A `boot-reason` unit that logs how the previous boot ended.** Every few
+  weeks the Pi stops dead and comes back a minute later. The journal just ends,
+  so the cause was guesswork. Now one line per boot records the clues that
+  survive a reset: a marker that only an orderly shutdown leaves, the SoC's
+  reset-status register (power-on or watchdog), the RTC's oscillator-stop flag,
+  `get_throttled`, and when the previous boot's journal ends. It gives a
+  verdict too: in order, power loss, or hardware-watchdog reset.
+- It runs once at boot and once at shutdown, and nothing in between. It only
+  reads the RTC. It never clears the oscillator-stop flag, because the kernel
+  and the logger's clock check rely on that flag.
+- It does not change what happens after such a reboot. WiFi still starts off,
+  so the Pi stays off the network until KEY3.
+
 ### 2026-10-31 — what a trip's history shows
 
 **Added**
