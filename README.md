@@ -109,9 +109,10 @@ Not documented publicly for the Accubox; recovered by decompiling the ECTIVE
 ```
 batterylogger/
   logger.py            BLE → SQLite logger
+  db-snapshot.sh       consistent gzipped copy of battery.db on stdout (for backups)
   eink/                batteryeink — Go renderer for the 2.7" e-Paper HAT
   requirements.txt     pip deps for the logger (installed into the Pi venv)
-  deploy.sh            scp the logger to the Pi + restart it
+  deploy.sh            scp the logger (+ db-snapshot.sh) to the Pi + restart it
   eink/deploy.sh       build + install batteryeink over the running daemon
   systemd/             unit files (logger, wifi-watchdog, eink daemon, ...)
 docs/demo-data.py      builds the fake battery.db behind the README shots
@@ -202,6 +203,28 @@ cd batterylogger
 running daemon holds the old binary open, so a plain `scp` onto it fails with
 *text file busy*. The rename only swaps the directory entry, leaving the running
 process on the old inode until systemd restarts it.
+
+## Backups
+
+Never copy `battery.db` as a file. It is in WAL mode and the logger writes every
+15 s, so a file copy misses what is still in the WAL. `db-snapshot.sh` uses
+SQLite's online backup API instead. It writes one consistent, standalone copy to
+stdout, gzipped, without stopping the logger. It runs at the lowest CPU and I/O
+priority. The temporary copy sits in tmpfs while it fits, otherwise on the SD
+card, and is deleted afterwards. Exit 0 means success. On failure it exits
+non-zero with one line on stderr.
+
+To let another machine pull copies, give it its own key that can do nothing
+else. Add a line like this to `~/.ssh/authorized_keys` on the Pi:
+
+```
+restrict,from="<puller's address>",command="/home/<user>/batterylogger/db-snapshot.sh" ssh-ed25519 AAAA... backup@puller
+```
+
+The puller then runs `ssh -i <key> <user>@hostname.local > battery-$(date +%F).db.gz`.
+It should check the copy (`gzip -t`, then `PRAGMA integrity_check`) before it
+keeps it. The van is often away or has WiFi off, so pull whenever the Pi is
+reachable, not at a fixed time.
 
 ## Data notes
 

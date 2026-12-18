@@ -13,6 +13,6 @@ DEST="/home/${REMOTE_USER}/batterylogger"
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 echo "Deploying logger to ${HOST} ..."
-scp "$DIR/logger.py" "${HOST}:${DEST}/"
-ssh "$HOST" "sudo systemctl restart batterylogger.service"
+scp "$DIR/logger.py" "$DIR/db-snapshot.sh" "${HOST}:${DEST}/"
+ssh "$HOST" "chmod 755 ${DEST}/db-snapshot.sh && sudo systemctl restart batterylogger.service"
 echo "Done."

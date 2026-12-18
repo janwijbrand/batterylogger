@@ -12,6 +12,22 @@ Data timestamps are UTC; the dates below are local (Europe/Amsterdam).
 
 Working toward 1.0.
 
+### 2026-12-18 — a copy of the log elsewhere
+
+**Added**
+- **`db-snapshot.sh` writes a consistent copy of `battery.db` to stdout,
+  gzipped.** It is meant as the forced command of an SSH key that can do
+  nothing else, so another machine can pull a backup whenever the van is home.
+  It uses SQLite's online backup API, because a plain file copy misses what is
+  still in the WAL. The copy is a standalone file with no `-wal` or `-shm`
+  next to it.
+- It stays light on the Zero. The snapshot itself takes about 2 s, and a whole
+  pull (snapshot, gzip -1 and transfer) took 20 s for 8.3 MB. Everything runs
+  at the lowest CPU and I/O priority. The temporary copy sits in
+  tmpfs while it fits easily, otherwise on the SD card. The README has a
+  Backups section with the key line to add. `deploy.sh` now copies the script
+  along with the logger.
+
 ### 2026-12-18 — why did it reboot?
 
 **Added**
